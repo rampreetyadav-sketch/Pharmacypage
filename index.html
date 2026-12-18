@@ -207,7 +207,7 @@
   <div class="table-wrap">
     <table id="recTable">
       <thead>
-        <tr><th>#</th><th>Emp code</th><th>Name</th><th>Mobile</th><th>Total Q</th><th>Attempted</th><th>Score</th><th>%</th><th>Date & time</th></tr>
+        <tr><th>#</th><th>Emp code</th><th>Name</th><th>Mobile</th><th>Total Q</th><th>Attempted</th><th>Score</th><th>%</th><th>Date &amp; time</th></tr>
       </thead>
       <tbody id="recBody"></tbody>
     </table>
@@ -225,87 +225,118 @@
    ▼▼▼  EDIT THIS SECTION ONLY — put your own settings here  ▼▼▼
    ════════════════════════════════════════════════════════════ */
 const QUIZ_TITLE   = "Apollo Training Assessment";   // shown at top
-const TEST_ID      = "Day1";                   // unique name for this test (used as the sheet tab name)
-const ADMIN_PASS   = "admin@123";              // change this passcode
+
+/* ★★★ CHANGE ONLY THIS LINE to switch the test: "Day1", "Day2" or "Day3" ★★★
+   It picks that day's questions AND the Google Sheet tab where results are saved. */
+const TEST_ID      = "Day1";
+
+const ADMIN_PASS   = "admin@123";              // change this passcode (keep it the same as in the Apps Script)
 const ONE_ATTEMPT  = true;                     // true = each Emp Code can attempt only once
 
-/* GOOGLE SHEET CONNECTION — paste your Apps Script Web App URL between the quotes.
-   Follow the setup steps given by Claude. It looks like:
-   https://script.google.com/macros/s/AKfycb.../exec                     */
-const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyycr3hijA2YqjsknN4Nje82deuOs8hQSvHBjqfImS0-VI7b2lRf3yroWUeUaKSV9szAw/exec";
+/* GOOGLE SHEET CONNECTION — your Apps Script Web App URL. */
+const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyBwue7buEOcsQoOWtp240ehSctz3F27Gtg4CP15EYC7mEfaZ5L_BzPHXOMvQqbvfGvwQ/exec";
 
-/* QUESTIONS — replace these SAMPLE questions with your real ones.
-   "answer" is the index of the correct option: 0 = first, 1 = second, 2 = third, 3 = fourth */
-const QUESTIONS = [
-  /* ── Apollo Ecosystem ── */
-  { q:"Who is the Founder Chairman of Apollo Hospitals Group?",
-    options:["Dr. Devi Shetty","Dr. Prathap C. Reddy","Dr. Naresh Trehan","Dr. Kiran Mazumdar Shaw"], answer:1 },
-  { q:"Apollo Group has served approximately how many people?",
-    options:["50 Million","100 Million","150 Million","200 Million+"], answer:3 },
-  { q:"Approximately how many Apollo Hospitals are part of the ecosystem?",
-    options:["40","60","80+","150"], answer:2 },
-  { q:"Apollo Pharmacy currently has approximately how many stores across India?",
-    options:["3,000","5,000","7,492+","10,000"], answer:2 },
-  { q:"Apollo Pharmacy aims to expand its network to how many stores in the next five years?",
-    options:["8,000","9,000","10,000","12,000"], answer:2 },
-  /* ── Apollo 24|7 ── */
-  { q:"Apollo 24|7 provides home sample collection within approximately:",
-    options:["1 hour","30 minutes","2 hours","Same day"], answer:1 },
-  { q:"Apollo 24|7 has over ______ registered users.",
-    options:["5 Million","10 Million","20 Million+","50 Million"], answer:2 },
-  { q:"Approximately how many medical professionals are available on Apollo 24|7?",
-    options:["5,000","8,000","13,000+","20,000"], answer:2 },
-  /* ── Future Vision of DocVerse ── */
-  { q:"Which of the following is NOT a pillar of DocVerse?",
-    options:["Rx Scanning","Clinic Touchpoints","Hospital Construction","Doctor Digital Value Addition"], answer:2 },
-  { q:"One objective of DocVerse Screens is:",
-    options:["Entertainment","Capex Recovery through monetization","CCTV Monitoring","Inventory Management"], answer:1 },
-  /* ── Google Business Profile ── */
-  { q:"Which information is available on a Google Business Profile?",
-    options:["Business Hours","Reviews","Phone Number","All of the above"], answer:3 },
-  { q:"Google Business Profile optimization helps improve:",
-    options:["Local Visibility","Electricity Consumption","Staff Productivity","Clinic Rent"], answer:0 },
-  { q:"Which content can be regularly uploaded on Google Business Profile?",
-    options:["Posts","Movies","Salary Slips","Medical Licenses"], answer:0 },
-  { q:"Which photo is added automatically by Google?",
-    options:["Doctor Portrait","Clinic Logo","Street View","Staff Photograph"], answer:2 },
-  /* ── Apollo Doctor App ── */
-  { q:"Apollo Doctor App allows doctors to:",
-    options:["View Reviews","Manage Ratings","Access Patient Details","All of the above"], answer:3 },
-  { q:"Which dashboard is available inside the Apollo Doctor App?",
-    options:["Sales Dashboard","IVR CRM Dashboard","Inventory Dashboard","Finance Dashboard"], answer:1 },
-  /* ── Apollo Pharmacy ── */
-  { q:"Approximately what percentage of Apollo Pharmacy stores are located in South India?",
-    options:["45%","55%","64%","80%"], answer:2 },
-  { q:"Apollo Pharmacy services approximately what percentage of India's PIN codes?",
-    options:["30%","45%","60%","90%"], answer:2 },
-  { q:"Apollo Pharmacy operates across approximately how many cities and towns?",
-    options:["500","800","1,200+","2,000"], answer:2 },
-  { q:"Typical Apollo Pharmacy store size is approximately:",
-    options:["150 sq. ft.","300 sq. ft.","500 sq. ft.","1000 sq. ft."], answer:1 },
-  /* ── Doctor Qualifications ── */
-  { q:"MBBS doctors are generally known as:",
-    options:["Surgeons","General Practitioners","Dentists","AYUSH Doctors"], answer:1 },
-  { q:"FMG stands for:",
-    options:["Foreign Medical Graduate","Family Medical Graduate","Final Medical Graduate","Federal Medical Graduate"], answer:0 },
-  { q:"A doctor who has completed MD is considered a:",
-    options:["Technician","Specialist","Pharmacist","Therapist"], answer:1 },
-  { q:"Which registration is mandatory for MBBS doctors to practice?",
-    options:["Income Tax Department","State Medical Council","Municipal Corporation","Pharmacy Council"], answer:1 },
-  { q:"Which of the following belongs to the AYUSH system?",
-    options:["Ayurveda","Homeopathy","Unani","All of the above"], answer:3 },
-  /* ── Doctor Business ── */
-  { q:"Which is NOT a doctor practice model?",
-    options:["Independent Clinic","Hospital Consultant","Visiting Consultant","Retail Distributor"], answer:3 },
-  { q:"Which of the following is a clinic investment?",
-    options:["Medical Equipment","Staff Salaries","Software/EMR","All of the above"], answer:3 },
-  { q:"Which of the following is a revenue stream for doctors?",
-    options:["Consultation Fees","Diagnostics","Teleconsultation","All of the above"], answer:3 },
-  { q:"Which is an important patient acquisition channel?",
-    options:["Google Business Profile","Referrals","Social Media","All of the above"], answer:3 },
-  { q:"According to the training, why do doctors invest in patient acquisition?",
-    options:["To increase electricity usage","To sustain and grow their practice","To reduce consultation fees","To increase clinic rent"], answer:1 },
-];
+/* QUESTIONS for Day 1, Day 2 and Day 3 (from "Training Module - Objective and Subjective Questions - DocVerse").
+   "answer" is the index of the correct option: 0 = A, 1 = B, 2 = C, 3 = D */
+const TESTS = {
+  Day1: [
+    {"q": "How long has the Apollo Group been in healthcare?", "options": ["Over 20 years", "Over 30 years", "Over 40 years", "Over 50 years"], "answer": 2},
+    {"q": "About how many people has the Apollo Group served?", "options": ["100 million", "200 million", "500 million", "1 billion"], "answer": 1},
+    {"q": "How many Apollo Pharmacies are in the Apollo ecosystem?", "options": ["1,800+", "3,000+", "5,000+", "7,500+"], "answer": 3},
+    {"q": "In the Apollo ecosystem numbers, what does \"1,800+\" refer to?", "options": ["Apollo Diagnostic Centers", "Primary Care Clinics", "Diagnostic serviceable cities", "Hospitals"], "answer": 0},
+    {"q": "Apollo 24|7 offers at-home sample collection in ___ and reports in ___ (at selected locations).", "options": ["60 mins / 12 hrs", "30 mins / 6 hrs", "30 mins / 24 hrs", "2 hrs / 6 hrs"], "answer": 1},
+    {"q": "What medicine delivery time does Apollo 24|7 promise (at selected locations)?", "options": ["30 minutes", "1 hour", "2 hours", "Same day"], "answer": 2},
+    {"q": "What is Apollo 24|7's registered user base?", "options": ["20 Mn+", "5 Mn+", "90 Mn+", "3 Mn+"], "answer": 0},
+    {"q": "Which figure is Apollo 24|7's total medicine orders?", "options": ["3 Mn+", "5 Mn+", "20 Mn+", "90 Mn+"], "answer": 3},
+    {"q": "Which of these is NOT one of the main challenges for doctors in individual practice listed in the deck?", "options": ["More competition from other doctors", "Not enough technical know-how to manage an online presence", "Manual, ineffective management of patient records", "Not enough medical qualifications"], "answer": 3},
+    {"q": "In the \"How patients find a clinic\" journey, what is Step 2?", "options": ["Search for a nearby clinic", "Check hours and reviews", "Call or get directions", "Book an appointment online"], "answer": 1},
+    {"q": "What must happen before any change to a clinic's Google Business Profile is published?", "options": ["Apollo's marketing team approves it", "Patients review it", "The doctor approves it", "Google verifies it"], "answer": 2},
+    {"q": "How many HD posts on the doctor's Google profile does the DocVerse plan include?", "options": ["One", "Two", "Four", "Unlimited"], "answer": 0},
+    {"q": "According to the GBP Consumer Insights slide, what share of consumers who search locally on a smartphone visit a store within one day?", "options": ["30%", "50%", "56%", "75%"], "answer": 1},
+    {"q": "What share of in-store sales does online behaviour influence, according to the deck?", "options": ["25%", "50%", "56%", "80%"], "answer": 2},
+    {"q": "How far from the doctor's clinic must the participating Apollo Pharmacy be for the doctor screen?", "options": ["1–3 km", "3–5 km", "5–10 km", "Anywhere in the same city"], "answer": 0},
+    {"q": "How many times might a doctor's listing appear on the screen on a full operating day?", "options": ["50–75", "75–100", "100–125", "150–200"], "answer": 3},
+    {"q": "What can patients do when they see a doctor's listing on the pharmacy screen?", "options": ["Book a paid consultation through the pharmacy", "Scan a QR code for clinic details and contact the clinic directly", "Buy the medicines the doctor recommends", "Leave a review for the doctor"], "answer": 1},
+    {"q": "Under NMC guidance, what may DocVerse publish about a doctor?", "options": ["Patient testimonials and success rates", "Discount offers on consultations", "Verified qualifications, registration number and clinic details", "Patient case histories, with consent"], "answer": 2},
+    {"q": "Which of these does DocVerse NOT do when it manages ratings and reviews?", "options": ["Ask patients to write reviews", "Correct the doctor's profile", "Alert the doctor to new reviews", "Give one place to reply to reviews"], "answer": 0},
+    {"q": "Which content is kept OFF the doctor screen?", "options": ["The doctor's name and qualifications", "Clinic address", "A QR code for clinic details", "Claims such as \"best doctor\""], "answer": 3},
+    {"q": "A doctor asks, \"How many patients will I get?\" What is the right answer under the guidance?", "options": ["Promise at least 10 new patients a month", "Explain that DocVerse reports profile activity but can't guarantee enquiries, bookings or footfall", "Offer a refund if footfall doesn't go up", "Share the average number of patients other doctors got"], "answer": 1},
+    {"q": "What does DocVerse cost?", "options": ["₹3,000 per doctor, per month", "₹30,000 per doctor, per year", "₹3,000 per doctor, per year", "₹3,000 per clinic, one time"], "answer": 2},
+    {"q": "How does the deck describe the DocVerse fee?", "options": ["An annual platform and administrative fee that doesn't depend on patient numbers, referrals or prescriptions", "A commission on each patient referred", "A monthly agency retainer", "A fee tied to prescriptions written"], "answer": 0},
+    {"q": "Which of these is NOT included in the DocVerse plan?", "options": ["Google profile creation and optimisation", "Performance reports", "Real-time review alerts", "Paid Google Ads campaigns"], "answer": 3},
+    {"q": "From March onwards, what is the monthly sales target per agent?", "options": ["20", "30", "15", "45"], "answer": 1},
+    {"q": "The sales expectations assume that what share of dialled calls get connected?", "options": ["30%", "25%", "50%", "2%"], "answer": 0},
+    {"q": "How many working days a month does the sales productivity plan assume?", "options": ["22", "24", "25", "30"], "answer": 2},
+    {"q": "Which of these is a pillar in the DocVerse future vision?", "options": ["Launching a doctor-only social network", "Opening Apollo-branded clinics", "Paid patient referrals", "Monetising screens (capex recovery)"], "answer": 3},
+    {"q": "Which practice model gives the doctor full control over patients, pricing and operations, but also all the business risk?", "options": ["Independent clinic", "Hospital consultant", "Visiting consultant", "Teleconsultant"], "answer": 0},
+    {"q": "Which revenue stream does the deck call \"higher-margin clinical work\"?", "options": ["Consultation fees", "Health packages", "Procedures", "Teleconsultation"], "answer": 2},
+  ],
+  Day2: [
+    {"q": "On a Google Business Profile, which photo tab holds photos that the clinic (or we) added and can edit?", "options": ["All", "By owner", "Street View & 360°", "Latest"], "answer": 1},
+    {"q": "Who adds the \"Street View & 360°\" images on a Google Business Profile?", "options": ["The clinic owner", "Patients who visit the clinic", "Google", "The Apollo 24|7 team"], "answer": 2},
+    {"q": "On a doctor's profile, the line \"General practitioner in Hyderabad, Telangana\" under the reviews is which element?", "options": ["Business description", "Service area", "Business name", "Primary category / speciality"], "answer": 3},
+    {"q": "Which of these was NOT shown as an element of GBP optimisation in the deck?", "options": ["Patient case studies", "Service area", "Business category and description", "Products and services"], "answer": 0},
+    {"q": "In the Doctor App's Ratings & Reviews section, which filter helps a doctor find reviews that still need a reply?", "options": ["All", "Responded", "Not Responded", "Latest"], "answer": 2},
+    {"q": "What does the IVR CRM Dashboard in the Doctor App mainly show?", "options": ["Monthly revenue and consultation fees", "Calls received and appointments booked, with options to book an appointment or call the patient back", "Google search ranking and profile views", "Prescriptions sent to the pharmacy"], "answer": 1},
+    {"q": "After South (about 64% of stores), which zone has the next-largest share of Apollo Pharmacy stores?", "options": ["North", "West", "Central", "East"], "answer": 3},
+    {"q": "Which state has the most Apollo Pharmacy stores?", "options": ["Tamil Nadu", "Karnataka", "Andhra Pradesh", "Telangana"], "answer": 0},
+    {"q": "Which statement about Apollo Pharmacy's market share is correct?", "options": ["6% of the organised retail pharmacy market and 55% of the overall pharma market", "64% of the organised retail market by turnover only", "55% of the organised retail pharmacy market (by store count and turnover) and about 6% of the overall pharma market", "40% of the organised retail market and 10% of the overall pharma market"], "answer": 2},
+    {"q": "Through its Omni play, what share of India's pin codes can Apollo Pharmacy serve within 24 hours?", "options": ["40%", "60%", "55%", "75%"], "answer": 1},
+    {"q": "Which of these is a 5-year goal for Apollo Pharmacy?", "options": ["Grow from 7,492 to 15,000 stores", "Raise online share from 15% to 25%", "Enter 50 new countries", "Grow from 7,000 to 10,000 stores and raise online share from 10% to 15% by FY29-30"], "answer": 3},
+    {"q": "What is Apollo Pharmacy's revenue goal?", "options": ["₹13,750 Cr to ₹30,000 Cr", "₹10,000 Cr to ₹20,000 Cr", "₹23,000 Cr to ₹30,000 Cr", "₹13,750 Cr to ₹25,000 Cr"], "answer": 0},
+    {"q": "How does the deck rank Apollo Pharmacy?", "options": ["India's No. 1 and the world's top 10", "Asia's No. 3 and the world's top 5", "Asia's largest network and one of the world's top 3 retail pharmacies", "The world's largest retail pharmacy"], "answer": 2},
+    {"q": "In the network numbers, what does \"3.30+ Cr\" stand for?", "options": ["Total transactions", "Omni home deliveries", "Retail space in square feet", "Health camps held"], "answer": 1},
+    {"q": "Which set of numbers about Apollo Pharmacy's reach is correct?", "options": ["27 states, 1,200+ cities and towns, 3.4 million sq ft of retail space", "29 states, 1,000+ cities, 4.3 million sq ft", "27 states, 2,100+ cities, 3.4 million sq ft", "25 states, 1,200+ cities, 2.3 million sq ft"], "answer": 0},
+    {"q": "In the format structure, which category does \"Pharmacy managed on lease\" fall under?", "options": ["Retail: High Street / Neighbourhood", "Retail: Others", "Expert format", "Hospital based"], "answer": 3},
+    {"q": "Which format sits under \"High Street / Neighbourhood\" retail, not under \"Others\"?", "options": ["Travel Retail", "Corporate", "Bigger Store", "Gated"], "answer": 2},
+    {"q": "Which description of the typical Apollo Pharmacy store persona is correct?", "options": ["500 sq ft, 12-hour working day, self-service only", "About 300 sq ft, open 16 or 24 hours, walk-in and closed formats", "About 300 sq ft, open 24 hours only, walk-in format only", "1,000 sq ft, open 16 hours, closed format only"], "answer": 1},
+    {"q": "In the store product mix, what do \"PL\" and \"H&B\" stand for?", "options": ["PL = Apollo Brands (private label); H&B = wellness brands (Holland & Barrett)", "PL = Pharma Line; H&B = Health & Beauty", "PL = Prescription List; H&B = Hospital & Billing", "PL = Product Launch; H&B = Home & Baby"], "answer": 0},
+    {"q": "About how many Apollo Pharmacy stores operate inside hospitals?", "options": ["25+", "50+", "75+", "100+"], "answer": 3},
+    {"q": "In the \"Touchpoint at Clinic – WhatsApp Flow\", who sends the Rx image and patient number on WhatsApp?", "options": ["The patient", "The doctor", "The clinic secretary", "The pharmacist"], "answer": 2},
+    {"q": "What does the Apollo WhatsApp handle do with the Rx image and patient number it receives?", "options": ["Reads the prescription and turns the medicines into an order automatically", "Doesn't parse or extract any data; it passes the raw image and number along as-is", "Checks the dosage and sends it back to the doctor", "Sends the patient a bill straight away"], "answer": 1},
+    {"q": "How is the Rx sent to the nearest pharmacy in the WhatsApp flow?", "options": ["Through the Secretary – Doctor – Store mapping", "Through the patient's GPS location", "Through the pin code the patient enters", "The pharmacist picks it manually from a shared group"], "answer": 0},
+    {"q": "Why does the Rx scanning device (APO) at the store have POS and customer-facing monitors mounted on top of it?", "options": ["To show ads to customers", "To let customers scan prescriptions themselves", "To link the device to Google Business Profile", "To save space at the counter"], "answer": 3},
+    {"q": "In the Lite POS (OMS Orders screen), how does the pharmacist see the Rx image a clinic sent?", "options": ["By checking the WhatsApp group on the store phone", "By printing it from the email inbox", "By clicking the \"View Prescription\" button", "By asking the patient to show it"], "answer": 2},
+    {"q": "What is the right order of the QR code flow on the doctor screen?", "options": ["Scan QR → Google Maps → Apollo 24|7 app → payment", "Scan QR → \"Near By Doctors\" page with doctor details and Book Appointment → doctor's Google Maps listing", "Scan QR → WhatsApp chat with the pharmacy → home delivery", "Scan QR → doctor's personal website → call the clinic"], "answer": 1},
+    {"q": "When a patient scans the QR code on the doctor's Rx pad, what two options does the redirection page give?", "options": ["Call or visit a nearby Apollo Pharmacy store, or get medicines delivered (order online)", "Book a follow-up, or rate the doctor", "Get a lab test, or have a teleconsultation", "Download the prescription, or share it on WhatsApp"], "answer": 0},
+    {"q": "Which of these is NOT part of the Signage design?", "options": ["Clinic logo", "Clinic name", "QR code", "Clinic address"], "answer": 3},
+    {"q": "Which of these can NOT be shown on the Rx design?", "options": ["Doctor's medical registration number", "Nearest Apollo Pharmacy address", "Clinic timings and consultation fees", "One or two contact numbers, as the doctor prefers"], "answer": 2},
+    {"q": "Which statement about Rx and signage design changes is correct?", "options": ["Unlimited revisions are allowed until printing", "Up to 1–2 revisions are allowed after the first design is approved, and no changes are accepted once it's sent for printing", "Changes can be made after printing for an extra fee", "Doctors can send their own designs if Apollo approves them"], "answer": 1},
+  ],
+  Day3: [
+    {"q": "How long is the MBBS course?", "options": ["4 years", "4.5 years", "5 years", "6 years"], "answer": 2},
+    {"q": "What must a Foreign Medical Graduate (FMG) do before practising in India?", "options": ["Only register with the National Medical Commission", "Clear the FMG exam and register with the State Medical Council of the state they practise in", "Repeat MBBS in India", "Get a PG diploma from an Indian college"], "answer": 1},
+    {"q": "Which qualification makes a doctor a \"Super Speciality\" doctor?", "options": ["MBBS with a 2-year diploma", "MBBS only", "MD only", "DM (Doctorate of Medicine) / DrNB after MBBS and MD"], "answer": 3},
+    {"q": "A doctor wants to practise in Telangana. Where must they register?", "options": ["Telangana State Medical Council", "The council of the state where they studied", "Any State Medical Council in India", "The AYUSH Council"], "answer": 0},
+    {"q": "Which of these specialties CANNOT be onboarded on DocVerse?", "options": ["Dentistry (BDS/MDS)", "Physiotherapy", "Pathology", "Radiology"], "answer": 3},
+    {"q": "Why can't Ayurveda (BAMS) and Homeopathy (BHMS) doctors be onboarded?", "options": ["They aren't registered with any council", "They mostly prescribe non-allopathic medicines, which aren't Apollo Pharmacy's core portfolio", "Their courses are shorter than 3 years", "They don't run OPD practices"], "answer": 1},
+    {"q": "Which of these profiles would be rejected as an \"Unrecognised Certificate Course\"?", "options": ["A doctor whose only extra qualification is a Fellowship in Aesthetic Medicine", "An MBBS, MD (Dermatology) doctor", "An MBBS, DCH (Diploma in Child Health) doctor", "An MBBS doctor with a valid State Medical Council registration"], "answer": 0},
+    {"q": "A profile comes in with a BSc in Biotechnology as the qualification. Which rejection category does it fall under?", "options": ["Incomplete documents", "Invalid registration certificate", "Non-medical science background", "Unrecognised certificate course"], "answer": 2},
+    {"q": "Which statement about the KAM process is correct?", "options": ["Creation happens first, then validation, and each takes 48 hours", "Telesales creates the doctor profile in the admin dashboard", "Validation and creation are done together within 12 hours", "KAM first validates and then creates the profile, and each stage has a 24-hour TAT"], "answer": 3},
+    {"q": "Which of these is TRUE about profile creation by the KAM team?", "options": ["Profiles go live publicly as soon as they're created", "Profiles are hidden after creation and tagged with the doctor type \"Docverse APL\"", "Two profiles can share one phone number if the clinics are different", "The Doctor ID is generated before the facility is created"], "answer": 1},
+    {"q": "How many people are in the Dr Connect team pan-India?", "options": ["25", "57", "59", "75"], "answer": 2},
+    {"q": "Who handles an L2 escalation, and in what time?", "options": ["Senior KAM, within 48 hours", "KAM team, within 24 hours", "Value Add team, within 72 hours", "Telesales manager, within 24 hours"], "answer": 0},
+    {"q": "How are GMB-related queries handled under the escalation process?", "options": ["Closed on the call by the telesales agent", "Sent straight to Google support by the doctor", "Shared in the internal WhatsApp group only", "The KAM team fills a Google Form with full query details, and it's handled as per the GMB process"], "answer": 3},
+    {"q": "What share of DocVerse onboardings went through DOS (DocVerse Onboarding Suite) in June 2026?", "options": ["1%", "69%", "100%", "50%"], "answer": 1},
+    {"q": "What is the timeline for the Rx pad?", "options": ["7 days after onboarding", "21 days after payment", "60–90 days after receiving the doctor's sample Rx", "90–120 days after onboarding"], "answer": 2},
+    {"q": "Which of these is a \"DON'T\" for the sales team?", "options": ["Promising more footfall, profile growth or online leads", "Telling the doctor clearly about TAT and any delays", "Uploading the correct GMB link", "Choosing the pharmacy store closest to the clinic"], "answer": 0},
+    {"q": "A doctor is upset because their GMB work is delayed, and it's pending on Google's side. What should you do?", "options": ["Promise to finish it within 24 hours", "Offer a refund right away", "Ask the doctor to contact Google directly", "Escalate it to the Value Add team, working with KAM, and then give the doctor a revised, realistic TAT"], "answer": 3},
+    {"q": "Which profile attribute CAN we change directly?", "options": ["Reviews and ratings", "Business hours", "The 360° view", "Search ranking"], "answer": 1},
+    {"q": "Which business name follows Google's guidelines?", "options": ["Dr. Swaralipi Mishra | Obstetrician & Gynecologist", "Dr. Arun Kumar - Best General Physician 10 Yrs Exp", "Dr. Arun Kumar - Fever, Flu, Vertigo Treatment, Best Doctor in Hyderabad", "Dr. Arun Kumar - No.1 Physician"], "answer": 0},
+    {"q": "What are the size limits for photos and videos on a Google profile?", "options": ["Photo 1 KB–10 MB, video 100 MB or less", "Photo 5 KB–2 MB, video 30 MB or less", "Photo 10 KB–5 MB, video 60 MB or less", "Photo 10 KB–10 MB, video 60 MB or less"], "answer": 2},
+    {"q": "A doctor wants \"Physician & Diabetologist\" as their primary category. What's the right answer?", "options": ["It can be created after Google approves it", "It can be added as a secondary category name", "It can be added through the business description", "It can't be created; the primary category must come from Google's pre-defined list"], "answer": 3},
+    {"q": "Which of these is NOT a Google Business Profile verification method?", "options": ["Phone code", "Aadhaar OTP", "Business video verification", "Postcard verification"], "answer": 1},
+    {"q": "What does the profile status \"Duplicate\" mean?", "options": ["Google found an existing profile for the same doctor or clinic (same name and address)", "Google has disabled the profile over policy concerns", "The profile needs verification before we can manage it fully", "The doctor has two clinics"], "answer": 0},
+    {"q": "How is the store chosen for a doctor's pharmacy screen listing?", "options": ["The doctor picks any store they like", "KAM assigns the store with the most footfall", "It's picked automatically from the clinic's lat-long, which the onboarding team fills in DOS", "The telesales agent assigns it manually after the call"], "answer": 2},
+    {"q": "Which statement about the pharmacy doctor screen is correct?", "options": ["Two contact numbers can be shown on the design", "One doctor can be onboarded for up to three stores", "Any good-quality photo of the doctor is fine", "Only one contact number is shown, the photo must be front-facing in a white doctor's coat, and one doctor is onboarded for one store only"], "answer": 3},
+    {"q": "In the \"Your Google Profile Journey\" timeline, when does Day X (D = X) start?", "options": ["The day payment is collected", "When all documents, the signed agreement and Google profile access have been received", "The day the welcome email is sent", "The day the profile is verified by Google"], "answer": 1},
+    {"q": "When are the monthly profile post and the monthly performance report shared?", "options": ["Monthly post on the 7th–10th; monthly performance report on the 11th–15th (from Month 2)", "Both on the 1st of every month", "Monthly post on the 11th–15th; report on the 7th–10th", "Monthly post every Friday; report at the end of each quarter"], "answer": 0},
+    {"q": "In the end-to-end GMB go-live process, what happens right after the doctor signs the contract?", "options": ["The first GMB post is published", "A payment link is generated from DOS", "The KAM team validates the documents, and then QT verifies them", "The profile moves straight to the Value Add team"], "answer": 2},
+    {"q": "Which of these is NOT a disposition option in Ozonetel?", "options": ["Language Barrier", "Irrelevant Lead", "Service Related Issue", "Wrong Number"], "answer": 3},
+    {"q": "Under basic call etiquette, what should you do in the first ten seconds of a call to a doctor?", "options": ["Quote the ₹3,000 fee straight away", "Give your name, company and reason for calling", "Ask how many patients the doctor sees a day", "Explain the screen rotation of 150–200 times a day"], "answer": 1},
+  ],
+};
+const QUESTIONS = TESTS[TEST_ID] || TESTS.Day1;
 /* ════════════════════════════════════════════════════════════
    ▲▲▲  END OF EDITABLE SECTION  ▲▲▲
    ════════════════════════════════════════════════════════════ */
@@ -483,7 +514,7 @@ async function loadRecords(){
   cachedRecords = [];
   try{
     if(SHEET_API_URL){
-      const r = await fetch(SHEET_API_URL+"?action=list&test="+encodeURIComponent(TEST_ID));
+      const r = await fetch(SHEET_API_URL+"?action=list&test="+encodeURIComponent(TEST_ID)+"&pass="+encodeURIComponent(ADMIN_PASS));
       const j = await r.json();
       cachedRecords = (j.rows || []);
     } else if(typeof window.storage !== "undefined"){
@@ -506,21 +537,22 @@ async function loadRecords(){
       "</td><td><b>"+(r.score||0)+"</b></td><td>"+(String(r.percent||"").replace("%","")||0)+"%</td><td>"+escapeHtml(String(r.submittedAt||""))+"</td>";
     body.appendChild(tr);
   });
-  $("recCount").textContent = cachedRecords.length + " candidate(s) have submitted the test.";
+  $("recCount").textContent = cachedRecords.length + " candidate(s) have submitted the "+TEST_ID+" test.";
   $("emptyMsg").classList.toggle("hidden", cachedRecords.length>0);
   $("recTable").classList.toggle("hidden", cachedRecords.length===0);
 }
 function downloadCSV(){
   if(cachedRecords.length===0){ alert("No records to download yet."); return; }
+  const q = v => '"'+String(v==null?"":v).replace(/"/g,'""')+'"';
   let csv = "Sr No,Emp Code,Name,Mobile,Total Questions,Attempted,Score,Percent,Submitted At\n";
   cachedRecords.forEach((r,i)=>{
-    csv += [i+1, r.empCode, '"'+r.name.replace(/"/g,'""')+'"', r.mobile, r.totalQuestions,
-            r.attempted, r.score, r.percent+"%", '"'+r.submittedAt+'"'].join(",")+"\n";
+    csv += [i+1, q(r.empCode), q(r.name), q(r.mobile), r.totalQuestions,
+            r.attempted, r.score, String(r.percent).replace("%","")+"%", q(r.submittedAt)].join(",")+"\n";
   });
   const blob = new Blob([csv], {type:"text/csv"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "candidate-results.csv";
+  a.download = "candidate-results-"+TEST_ID+".csv";
   a.click();
   URL.revokeObjectURL(a.href);
 }
